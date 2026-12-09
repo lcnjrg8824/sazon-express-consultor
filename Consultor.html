@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pregunta a Make</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange: #FF6A00;
+    --orange-2: #FF9A1F;
+    --header: #2D333A;
+    --bg: #FFFFFF;
+    --surface: #F3F4F6;
+    --ink: #1F2328;
+    --muted: #5E6873;
+    --line: #DDE1E6;
+    --lime: #B8F23A;
+    --err: #D93025;
+    --hero-1: #0A2A44;
+    --hero-2: #0F5273;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14181C;
+      --surface: #1E242A;
+      --ink: #E9EDF1;
+      --muted: #9AA6B2;
+      --line: #2E3740;
+      --err: #FF7A6E;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 1rem/1.5 "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  /* Cabecera: marca + URL del webhook en una sola fila */
+  .top {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    background: var(--header);
+    color: #fff;
+    border-top: 4px solid var(--orange);
+    padding: .6rem clamp(.8rem, 3vw, 1.5rem);
+  }
+  .brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1.2rem; }
+  .brand svg { width: 28px; height: 28px; }
+  .top input {
+    flex: 1 1 16rem;
+    min-width: 0;
+    font: inherit;
+    font-size: .85rem;
+    color: var(--ink);
+    background: var(--bg);
+    border: 0;
+    border-radius: 4px;
+    padding: .45rem .7rem;
+  }
+
+  /* Contenido en una pantalla */
+  main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "flow flow" "q a";
+    gap: 1rem;
+    padding: 1rem clamp(.8rem, 3vw, 1.5rem);
+  }
+  .panel { min-height: 0; display: flex; flex-direction: column; }
+  .q { grid-area: q; }
+  .a { grid-area: a; }
+
+  h1, h2 {
+    margin: 0 0 .6rem;
+    font-weight: 800;
+    font-size: 1.25rem;
+    color: var(--orange);
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  textarea {
+    flex: 1;
+    min-height: 6rem;
+    width: 100%;
+    resize: none;
+    font: inherit;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: .8rem 1rem;
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-top: .7rem; }
+  .muted { color: var(--muted); font-size: .8rem; }
+  .send {
+    font: 700 .95rem "Montserrat", system-ui, sans-serif;
+    background: var(--orange);
+    color: #fff;
+    border: 0;
+    border-radius: 999px;
+    padding: .65rem 1.5rem;
+    cursor: pointer;
+    transition: transform .15s ease, filter .15s ease;
+  }
+  .send:hover { filter: brightness(1.07); }
+  .send:active { transform: scale(.97); }
+  .send:disabled { opacity: .55; cursor: progress; }
+  textarea:focus-visible, input:focus-visible, button:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+  .answer {
+    flex: 1;
+    min-height: 6rem;
+    overflow: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--line);
+    border-radius: 6px;
+    padding: .8rem 1rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+    transition: border-color .3s ease;
+  }
+  .answer.ok { border-left-color: var(--lime); }
+  .answer.is-err { border-left-color: var(--err); }
+  .answer.code { font: .85rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .answer .empty { color: var(--muted); }
+  .copy {
+    font: 600 .75rem "Montserrat", system-ui, sans-serif;
+    text-transform: none;
+    letter-spacing: 0;
+    background: transparent;
+    color: var(--orange);
+    border: 1px solid var(--orange);
+    border-radius: 999px;
+    padding: .25rem .75rem;
+    cursor: pointer;
+  }
+
+  /* Recorrido animado, compacto */
+  .flow {
+    grid-area: flow;
+    border-radius: 6px;
+    color: #fff;
+    padding: .8rem clamp(1rem, 5vw, 3rem) .6rem;
+    background:
+      radial-gradient(circle at 10% 20%, rgba(255,255,255,.10) 0, transparent 30%),
+      linear-gradient(135deg, var(--hero-1), var(--hero-2));
+  }
+  .track {
+    display: grid;
+    grid-template-columns: auto 1fr auto 1fr auto;
+    align-items: center;
+    gap: .8rem;
+    padding-bottom: 1.3rem;
+  }
+  .step { position: relative; display: grid; place-items: center; }
+  .node {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 2px solid rgba(255,255,255,.35);
+    background: rgba(255,255,255,.06);
+    transition: border-color .3s ease, background .3s ease, box-shadow .3s ease, transform .3s ease;
+  }
+  .node svg { width: 22px; height: 22px; }
+  .step-label {
+    position: absolute;
+    top: calc(100% + .3rem);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-weight: 600;
+    font-size: .72rem;
+  }
+  .node.active { border-color: var(--orange); background: rgba(255,106,0,.22); box-shadow: 0 0 0 5px rgba(255,106,0,.16), 0 0 20px rgba(255,106,0,.45); transform: scale(1.06); }
+  .node.done { border-color: var(--lime); background: rgba(184,242,58,.16); }
+  .node.error { border-color: var(--err); background: rgba(217,48,37,.28); }
+  .node.wait::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-top-color: var(--orange);
+    border-right-color: var(--orange-2);
+    animation: spin .9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .wire { position: relative; height: 3px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.45) 0 7px, transparent 7px 14px); }
+  .packet {
+    position: absolute; top: 50%; left: 0;
+    width: 14px; height: 14px; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    background: var(--orange);
+    box-shadow: 0 0 0 4px rgba(255,106,0,.3), 0 0 16px var(--orange);
+  }
+  .wire.back .packet { background: var(--lime); box-shadow: 0 0 0 4px rgba(184,242,58,.3), 0 0 16px var(--lime); }
+  .wire.go .packet { animation: travel var(--dur, 900ms) cubic-bezier(.55,.05,.35,1) forwards; }
+  @keyframes travel {
+    0% { left: 0; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { left: 100%; opacity: 0; }
+  }
+  .flow-msg { margin: 0; text-align: center; font-weight: 600; font-size: .85rem; min-height: 1.4em; }
+  .flow-msg.err { color: #FFB4AB; }
+
+  /* Móvil: todo apilado */
+  @media (max-width: 760px) {
+    main {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto 1fr;
+      grid-template-areas: "flow" "q" "a";
+      gap: .8rem;
+    }
+    textarea { flex: none; height: 6rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M6 8a5 5 0 0 1 5-5h18a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H17l-8 7v-7H11a5 5 0 0 1-5-5z" fill="#FF6A00"/>
+        <text x="20" y="21" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="800" font-size="17" fill="#fff">?</text>
+      </svg>
+      Consultas
+    </div>
+    <input id="url" type="url" placeholder="URL del webhook de Make: https://hook.us1.make.com/…" aria-label="URL del webhook de Make" autocomplete="off">
+  </header>
+
+  <main>
+    <section class="flow" aria-label="Recorrido de la pregunta">
+      <div class="track">
+        <div class="step">
+          <div class="node" id="n1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17.2" r=".6" fill="#fff"/></svg>
+          </div>
+          <span class="step-label">Pregunta</span>
+        </div>
+        <div class="wire" id="w1"><span class="packet"></span></div>
+        <div class="step">
+          <div class="node" id="n2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+          </div>
+          <span class="step-label">Webhook Make</span>
+        </div>
+        <div class="wire back" id="w2"><span class="packet"></span></div>
+        <div class="step">
+          <div class="node" id="n3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12.2l2.2 2.2 4.8-4.8"/></svg>
+          </div>
+          <span class="step-label">Respuesta</span>
+        </div>
+      </div>
+      <p class="flow-msg" id="flowMsg" role="status" aria-live="polite">Escribe una pregunta para empezar.</p>
+    </section>
+
+    <section class="panel q">
+      <h1><label for="pregunta">Pregunta</label></h1>
+      <textarea id="pregunta" placeholder="Escribe tu pregunta…"></textarea>
+      <div class="row">
+        <span class="muted">Ctrl + Enter para enviar</span>
+        <button class="send" id="send" type="button">Enviar pregunta</button>
+      </div>
+    </section>
+
+    <section class="panel a">
+      <h2>Respuesta <button class="copy" id="copy" type="button" hidden>Copiar</button></h2>
+      <div class="answer" id="answer" aria-live="polite"><span class="empty">Aquí aparecerá la respuesta de Make.</span></div>
+      <div class="row"><span class="muted" id="meta"></span></div>
+    </section>
+  </main>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = (ms) => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+
+  const $url = document.getElementById('url');
+  const $pregunta = document.getElementById('pregunta');
+  const $send = document.getElementById('send');
+  const $msg = document.getElementById('flowMsg');
+  const $answer = document.getElementById('answer');
+  const $meta = document.getElementById('meta');
+  const $copy = document.getElementById('copy');
+  const n1 = document.getElementById('n1'), n2 = document.getElementById('n2'), n3 = document.getElementById('n3');
+  const w1 = document.getElementById('w1'), w2 = document.getElementById('w2');
+
+  // Recordar la URL del webhook
+  try { const s = localStorage.getItem('makeWebhookUrl'); if (s) $url.value = s; } catch (e) {}
+  $url.addEventListener('change', () => {
+    try { localStorage.setItem('makeWebhookUrl', $url.value.trim()); } catch (e) {}
+  });
+
+  function setMsg(t, error) { $msg.textContent = t; $msg.classList.toggle('err', !!error); }
+
+  function resetFlow() {
+    [n1, n2, n3].forEach(n => n.classList.remove('active', 'done', 'wait', 'error'));
+    [w1, w2].forEach(w => w.classList.remove('go'));
+  }
+
+  function correrCable(wire, dur) {
+    wire.classList.remove('go');
+    void wire.offsetWidth; // reinicia la animación
+    wire.style.setProperty('--dur', dur + 'ms');
+    wire.classList.add('go');
+    return wait(dur);
+  }
+
+  function escribir(el, texto) {
+    if (reduce || !texto) { el.textContent = texto; return Promise.resolve(); }
+    return new Promise(resolve => {
+      const total = Math.min(1500, 18 * texto.length);
+      const inicio = performance.now();
+      function paso(t) {
+        const k = Math.min(1, (t - inicio) / total);
+        el.textContent = texto.slice(0, Math.ceil(texto.length * k));
+        if (k < 1) requestAnimationFrame(paso); else resolve();
+      }
+      requestAnimationFrame(paso);
+    });
+  }
+
+  function mostrar(texto, { code = false, error = false, ok = false } = {}) {
+    $answer.className = 'answer' + (code ? ' code' : '') + (error ? ' is-err' : '') + (ok ? ' ok' : '');
+    $answer.scrollTop = 0;
+    return escribir($answer, texto);
+  }
+
+  // Si Make devuelve JSON con un campo de texto conocido, se muestra ese texto
+  function interpretar(crudo) {
+    if (!crudo) return { texto: '(respuesta vacía)', code: false };
+    try {
+      const d = JSON.parse(crudo);
+      if (typeof d === 'string') return { texto: d, code: false };
+      if (d && typeof d === 'object') {
+        for (const k of ['respuesta', 'answer', 'resultado', 'result', 'texto', 'text', 'mensaje', 'message']) {
+          if (typeof d[k] === 'string') return { texto: d[k], code: false };
+        }
+        return { texto: JSON.stringify(d, null, 2), code: true };
+      }
+    } catch (e) {}
+    return { texto: crudo, code: false };
+  }
+
+  async function enviar() {
+    const url = $url.value.trim();
+    const pregunta = $pregunta.value.trim();
+
+    if (!/^https:\/\/hook\.[a-z0-9.-]*make\.com\//i.test(url)) {
+      $url.focus();
+      return setMsg('Pega arriba la URL de tu webhook de Make.', true);
+    }
+    if (!pregunta) { $pregunta.focus(); return setMsg('Escribe una pregunta antes de enviar.', true); }
+
+    $send.disabled = true;
+    $copy.hidden = true;
+    $meta.textContent = '';
+    $answer.className = 'answer';
+    $answer.innerHTML = '<span class="empty">Esperando respuesta…</span>';
+    resetFlow();
+
+    // La petición se lanza mientras corre la animación
+    const t0 = performance.now();
+    const body = new URLSearchParams({ pregunta, fecha: new Date().toISOString() });
+    const peticion = fetch(url, { method: 'POST', body })
+      .then(async res => ({ ok: true, res, crudo: (await res.text()).trim(), ms: Math.round(performance.now() - t0) }))
+      .catch(err => ({ ok: false, err }));
+
+    // 1. La pregunta viaja al webhook
+    n1.classList.add('active');
+    setMsg('Enviando la pregunta al webhook…');
+    await correrCable(w1, 1000);
+    n1.classList.replace('active', 'done');
+
+    // 2. Make procesa
+    n2.classList.add('active', 'wait');
+    setMsg('Make está procesando…');
+    const r = await peticion;
+    n2.classList.remove('wait');
+
+    if (!r.ok || !r.res.ok) {
+      n2.classList.replace('active', 'error');
+      setMsg('La pregunta no completó el recorrido.', true);
+      await mostrar(!r.ok
+        ? 'No se pudo leer la respuesta. Si usas “Webhook response”, añade la cabecera Access-Control-Allow-Origin: * en ese módulo, y revisa la URL y tu conexión.'
+        : 'Make devolvió un error ' + r.res.status + (r.crudo ? ': ' + r.crudo : '') + '. Revisa que el escenario esté activo.',
+        { error: true });
+      $send.disabled = false;
+      return;
+    }
+
+    // 3. La respuesta vuelve
+    n2.classList.replace('active', 'done');
+    setMsg('Recibiendo la respuesta…');
+    await correrCable(w2, 900);
+    n3.classList.add('active');
+    await wait(250);
+    n3.classList.replace('active', 'done');
+
+    const { texto, code } = interpretar(r.crudo);
+    const soloAccepted = /^accepted$/i.test(r.crudo);
+    setMsg(soloAccepted ? 'Make recibió la pregunta.' : 'Respuesta recibida.');
+    await mostrar(texto, { code, ok: true });
+    $meta.textContent = 'HTTP ' + r.res.status + ' en ' + r.ms + ' ms' +
+      (soloAccepted ? ' · Añade un módulo “Webhook response” en Make para devolver una respuesta.' : '');
+    $copy.hidden = false;
+    $copy.textContent = 'Copiar';
+    $send.disabled = false;
+  }
+
+  $send.addEventListener('click', enviar);
+  $pregunta.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !$send.disabled) enviar();
+  });
+  $copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($answer.textContent); $copy.textContent = 'Copiada'; }
+    catch (e) { $copy.textContent = 'No se pudo copiar'; }
+  });
+</script>
+</body>
+</html>
